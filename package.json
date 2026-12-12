@@ -1,0 +1,12 @@
+{
+  "name": "secret-santa-party",
+  "version": "1.0.0",
+  "description": "Festive Secret Santa Party web app with shareable party codes, prize wheel spinner, What Help wishlist reveal, Christmas music, and snowfall.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/*.test.js"
+  },
+  "keywords": ["secret-santa", "christmas", "party", "wishlist"],
+  "license": "MIT"
+}

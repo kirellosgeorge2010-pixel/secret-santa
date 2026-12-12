@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>BIG Christmas Party — Secret Santa</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <!-- Full-Page Falling Snow Canvas -->
+    <canvas id="snow-canvas" aria-hidden="true"></canvas>
+
+    <main class="page-shell">
+      <!-- Top Header Bar (White, Full-Width) -->
+      <header class="site-header">
+        <div class="container header-inner">
+          <a href="#top" id="brand-home-link" class="brand-lockup" title="Secret Santa Home">
+            <svg viewBox="0 0 130 48" class="string-lights-svg" aria-hidden="true">
+              <path
+                d="M4 10 C 30 34, 62 34, 88 16 C 102 6, 114 12, 126 6"
+                fill="none"
+                stroke="#2c2c2c"
+                stroke-width="2.2"
+                stroke-linecap="round"
+              />
+              <g class="bulb bulb-1">
+                <rect x="20" y="18" width="5" height="5" rx="1" fill="#2c2c2c" />
+                <ellipse cx="22.5" cy="28" rx="4.5" ry="6.5" fill="#ef4141" />
+              </g>
+              <g class="bulb bulb-2">
+                <rect x="43" y="25" width="5" height="5" rx="1" fill="#2c2c2c" />
+                <ellipse cx="45.5" cy="35" rx="4.5" ry="6.5" fill="#f5a25d" />
+              </g>
+              <g class="bulb bulb-3">
+                <rect x="67" y="22" width="5" height="5" rx="1" fill="#2c2c2c" />
+                <ellipse cx="69.5" cy="32" rx="4.5" ry="6.5" fill="#2489db" />
+              </g>
+              <g class="bulb bulb-4">
+                <rect x="92" y="12" width="5" height="5" rx="1" fill="#2c2c2c" />
+                <ellipse cx="94.5" cy="22" rx="4.5" ry="6.5" fill="#2f9e5d" />
+              </g>
+              <g class="bulb bulb-5">
+                <rect x="112" y="9" width="5" height="5" rx="1" fill="#2c2c2c" />
+                <ellipse cx="114.5" cy="19" rx="4.5" ry="6.5" fill="#ef4141" />
+              </g>
+            </svg>
+            <span class="brand-name">Secret Santa</span>
+          </a>
+
+          <div class="header-right">
+            <nav class="top-nav" aria-label="Primary navigation">
+              <button type="button" class="nav-link" data-nav="create">CREATE PARTY</button>
+              <span class="nav-sep">|</span>
+              <button type="button" class="nav-link" data-nav="join">JOIN CODE</button>
+              <span class="nav-sep">|</span>
+              <button type="button" class="nav-link" data-nav="how">HOW IT WORKS</button>
+            </nav>
+
+            <div class="header-controls" role="region" aria-label="Music and snow controls">
+              <button type="button" id="music-toggle-btn" class="ctrl-pill" title="Toggle Christmas music">
+                <span id="music-icon">🎵</span>
+                <span id="music-label">Music</span>
+              </button>
+              <button
+                type="button"
+                id="music-next-btn"
+                class="ctrl-pill ctrl-pill-icon"
+                title="Next Christmas song"
+                aria-label="Next Christmas song"
+              >
+                ⏭
+              </button>
+              <button type="button" id="snow-toggle-btn" class="ctrl-pill" title="Toggle falling snow">
+                <span>❄️</span>
+                <span id="snow-label">Snow On</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- HERO: Full-Width Santa Suit Banner -->
+      <section class="santa-hero" id="top">
+        <!-- Top Fluffy Cloud/Snow Scallop -->
+        <svg class="cloud-edge cloud-edge-top" viewBox="0 0 1200 64" preserveAspectRatio="none" aria-hidden="true">
+          <path
+            d="M0,0 L1200,0 L1200,26 C1168,48 1126,50 1094,30 C1062,52 1016,52 984,31 C952,54 904,54 872,32 C840,56 792,56 760,34 C726,56 678,56 644,34 C612,56 564,56 530,34 C496,56 448,56 414,34 C382,54 334,54 302,32 C270,52 224,52 192,31 C160,50 116,50 84,30 C52,48 22,46 0,24 Z"
+            fill="#ffffff"
+          />
+        </svg>
+
+        <!-- Snowflakes & Gold Starbursts -->
+        <div class="hero-decor" aria-hidden="true">
+          <span class="deco flake d1">❄</span>
+          <span class="deco flake d2">❄</span>
+          <span class="deco flake d3">❄</span>
+          <span class="deco flake d4">❄</span>
+          <span class="deco flake d5">❄</span>
+          <span class="deco flake d6">❄</span>
+          <span class="deco flake d7">❄</span>
+          <span class="deco flake d8">❄</span>
+          <span class="deco star s1">✴</span>
+          <span class="deco star s2">✴</span>
+          <span class="deco star s3">✴</span>
+          <span class="deco star s4">✴</span>
+          <span class="deco star s5">✴</span>
+          <span class="deco star s6">✴</span>
+        </div>
+
+        <div class="container hero-top-copy">
+          <div class="hero-big" id="hero-eyebrow">BIG</div>
+          <h1 class="hero-title" id="hero-title">
+            Secret Santa Party!
+          </h1>
+        </div>
+
+        <!-- Full-Width Santa Black Belt & Gold Buckle -->
+        <div class="santa-belt-wrap" aria-hidden="true">
+          <div class="santa-belt-strap"></div>
+          <div class="santa-buckle">
+            <div class="santa-buckle-inner">
+              <div class="santa-buckle-prong"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="container hero-meta">
+          <p id="hero-date">25th December • 8:00 PM</p>
+          <p id="hero-location">Secret Gift Exchange • $25 Limit</p>
+          <p id="hero-code-pill" class="hero-code-badge hidden">
+            CODE: <strong id="hero-code-value">XMAS-0000</strong>
+          </p>
+        </div>
+
+        <!-- Bottom Fluffy Cloud/Snow Scallop -->
+        <svg class="cloud-edge cloud-edge-bottom" viewBox="0 0 1200 64" preserveAspectRatio="none" aria-hidden="true">
+          <path
+            d="M0,64 L1200,64 L1200,36 C1168,14 1126,14 1094,34 C1062,12 1016,12 984,32 C952,10 904,10 872,30 C840,8 792,8 760,28 C726,8 678,8 644,28 C612,8 564,8 530,28 C496,8 448,8 414,28 C382,10 334,10 302,30 C270,12 224,12 192,32 C160,14 116,14 84,34 C52,16 22,18 0,38 Z"
+            fill="#ffffff"
+          />
+        </svg>
+      </section>
+
+      <!-- Primary CTA Under Snow Curve -->
+      <div class="hero-cta-wrap">
+        <button type="button" id="hero-primary-cta" class="btn-peach-pill btn-hero">
+          Create a Party!
+        </button>
+        <button type="button" id="hero-secondary-cta" class="btn-text-link">
+          Have a party code? Join here →
+        </button>
+      </div>
+
+      <!-- Status Banner -->
+      <div class="container">
+        <div id="status-banner" class="status-banner hidden" role="status" aria-live="polite"></div>
+      </div>
+
+      <!-- WHITE SECTION: Create / Join / Party Identity & My Wishlist -->
+      <section class="white-section" id="main-workspace">
+        <div class="container">
+          <!-- HOME VIEW -->
+          <div id="home-view">
+            <div class="mode-switcher" role="tablist" aria-label="Party actions">
+              <button
+                type="button"
+                id="tab-create"
+                class="mode-tab active"
+                role="tab"
+                aria-selected="true"
+              >
+                🎄 Create a Party
+              </button>
+              <button
+                type="button"
+                id="tab-join"
+                class="mode-tab"
+                role="tab"
+                aria-selected="false"
+              >
+                🎟️ Enter Party Code
+              </button>
+            </div>
+
+            <!-- CREATE PARTY FORM -->
+            <form id="create-party-form" class="festive-form">
+              <h2 class="section-heading">Create Your Secret Santa Party</h2>
+              <p class="section-sub">
+                Create a party to get your code, share it with your group, and let everyone spin!
+              </p>
+
+              <div class="form-grid">
+                <label class="field">
+                  <span>Party Name</span>
+                  <input
+                    type="text"
+                    id="create-party-name"
+                    placeholder="e.g. Christmas Party!"
+                    maxlength="60"
+                    required
+                  />
+                </label>
+
+                <label class="field">
+                  <span>Your Name (Host)</span>
+                  <input
+                    type="text"
+                    id="create-host-name"
+                    placeholder="e.g. Sarah"
+                    maxlength="40"
+                    required
+                  />
+                </label>
+
+                <label class="field">
+                  <span>Date &amp; Time</span>
+                  <input
+                    type="text"
+                    id="create-date-text"
+                    value="25th December • 8:00 PM"
+                    maxlength="60"
+                  />
+                </label>
+
+                <label class="field">
+                  <span>Location &amp; Gift Budget</span>
+                  <input
+                    type="text"
+                    id="create-location-text"
+                    value="Living Room • $25 Budget"
+                    maxlength="70"
+                  />
+                </label>
+              </div>
+
+              <label class="checkbox-row">
+                <input type="checkbox" id="create-include-host" checked />
+                <span>Include me (Host) in the Secret Santa spin</span>
+              </label>
+
+              <div id="host-wishlist-box" class="sub-box">
+                <label class="field">
+                  <span>Your Wishlist Ideas (shown when your Secret Santa clicks "What Help?")</span>
+                  <textarea
+                    id="create-host-wishlist"
+                    rows="2"
+                    placeholder="Gift ideas separated by commas or new lines"
+                  ></textarea>
+                </label>
+              </div>
+
+              <div class="sub-box">
+                <div class="sub-box-header">
+                  <div>
+                    <strong>Add Group Members (Optional)</strong>
+                    <p class="hint">
+                      Add people now with their wishlists, or share the code so they join and add their own.
+                    </p>
+                  </div>
+                  <button type="button" id="add-draft-guest-btn" class="btn-outline-sm">
+                    + Add Person
+                  </button>
+                </div>
+                <div id="draft-guests-list" class="draft-guests-list"></div>
+              </div>
+
+              <div class="form-actions">
+                <button type="submit" class="btn-peach-pill btn-lg">
+                  🎁 Create Party &amp; Get Code
+                </button>
+              </div>
+            </form>
+
+            <!-- JOIN PARTY FORM -->
+            <form id="join-party-form" class="festive-form hidden">
+              <h2 class="section-heading">Enter Your Party Code</h2>
+              <p class="section-sub">
+                Enter the code shared by your host to join the party, add your wishlist, and spin!
+              </p>
+
+              <div class="code-entry-box">
+                <input
+                  type="text"
+                  id="join-code-input"
+                  class="code-input"
+                  placeholder="XMAS-4821"
+                  maxlength="16"
+                  autocomplete="off"
+                  required
+                />
+                <button type="submit" class="btn-peach-pill btn-lg">
+                  Enter Party →
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <!-- PARTY ROOM VIEW -->
+          <div id="party-view" class="hidden">
+            <div class="party-topbar">
+              <div>
+                <span class="badge-soft">LIVE PARTY</span>
+                <h2 class="section-heading left" id="party-room-title">Christmas Party!</h2>
+                <p class="hint" id="party-room-host">Hosted by Santa</p>
+              </div>
+              <button type="button" id="leave-party-btn" class="btn-outline-sm">
+                ← Home
+              </button>
+            </div>
+
+            <!-- Share Code Strip -->
+            <div class="share-code-strip">
+              <div>
+                <span class="share-label">SHARE THIS CODE WITH YOUR GROUP</span>
+                <div class="share-code-big" id="share-code-display">XMAS-4821</div>
+              </div>
+              <div class="share-actions">
+                <button type="button" id="copy-code-btn" class="btn-peach-pill">
+                  📋 Copy Code
+                </button>
+                <button type="button" id="copy-link-btn" class="btn-outline-sm">
+                  🔗 Copy Link
+                </button>
+              </div>
+            </div>
+
+            <!-- Who Are You? (Claim your spot or Join) -->
+            <div id="identity-picker" class="sub-box">
+              <h3 class="sub-heading">Who are you? Pick your name to spin!</h3>
+              <p class="hint">
+                Select your own name from the list or join below before spinning.
+              </p>
+              <div id="claim-guest-buttons" class="guest-chip-grid"></div>
+
+              <form id="self-join-form" class="self-join-box">
+                <div class="sub-heading-sm">Not on the list yet? Join this party:</div>
+                <div class="form-grid">
+                  <label class="field">
+                    <span>Your Name</span>
+                    <input type="text" id="self-join-name" placeholder="Enter your name" maxlength="40" required />
+                  </label>
+                  <label class="field">
+                    <span>Your Wishlist Ideas (optional)</span>
+                    <input
+                      type="text"
+                      id="self-join-wishlist"
+                      placeholder="e.g. Mug, headphones, chocolates"
+                    />
+                  </label>
+                </div>
+                <label class="field">
+                  <span>Helpful Notes (sizes, favorite colors, allergies)</span>
+                  <input type="text" id="self-join-notes" placeholder="e.g. Size M, love coffee & books" maxlength="250" />
+                </label>
+                <button type="submit" class="btn-peach-pill">
+                  🎅 Join Party
+                </button>
+              </form>
+            </div>
+
+            <!-- Active Participant Panel & My Wishlist -->
+            <div id="active-me-panel" class="sub-box hidden">
+              <div class="active-me-header">
+                <div>
+                  <span class="badge-green">SIGNED IN AS</span>
+                  <h3 class="sub-heading" id="active-me-name">Hello!</h3>
+                </div>
+                <button type="button" id="switch-person-btn" class="btn-outline-sm">
+                  Switch Person
+                </button>
+              </div>
+
+              <form id="my-wishlist-form" class="wishlist-editor">
+                <label class="field">
+                  <span>Your Wishlist (shown when your Secret Santa clicks "What Help?")</span>
+                  <textarea
+                    id="my-wishlist-input"
+                    rows="2"
+                    placeholder="Gift ideas separated by commas or new lines"
+                  ></textarea>
+                </label>
+                <label class="field">
+                  <span>Extra Hints (sizes, favorite color, hobbies)</span>
+                  <input
+                    type="text"
+                    id="my-notes-input"
+                    placeholder="e.g. Favorite color is forest green, size L"
+                    maxlength="300"
+                  />
+                </label>
+                <div class="wishlist-save-row">
+                  <button type="submit" class="btn-outline-sm">💾 Save My Wishlist</button>
+                  <span id="wishlist-saved-msg" class="saved-msg hidden">Saved!</span>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PINE TREE SILHOUETTE TRANSITION (White -> Coral Red) -->
+      <div class="pine-divider" aria-hidden="true">
+        <svg viewBox="0 0 1200 72" preserveAspectRatio="none" class="pine-svg">
+          <polygon
+            points="0,72 0,38 22,12 44,38 66,10 90,38 112,15 135,40 158,10 182,36 205,14 230,40 255,10 280,38 304,12 328,38 352,14 376,38 400,10 426,36 450,14 474,38 498,12 522,38 546,14 570,38 594,14 618,38 642,10 666,38 690,14 714,38 738,10 762,38 786,14 810,38 834,12 858,38 882,14 906,38 930,10 954,38 978,14 1002,38 1026,12 1050,38 1074,14 1098,38 1122,10 1146,38 1170,14 1200,36 1200,72"
+            fill="#c7c7c7"
+          />
+          <polygon
+            points="0,72 14,34 38,60 62,22 86,56 108,26 132,58 156,22 180,58 206,24 232,58 256,20 282,56 308,24 334,58 358,20 384,56 410,24 436,58 462,22 488,58 514,26 540,58 564,22 588,56 612,24 636,58 660,20 684,56 708,24 732,58 756,22 780,58 804,24 828,58 852,20 876,56 900,24 924,58 948,22 972,58 996,24 1020,58 1044,20 1068,56 1092,24 1116,58 1140,22 1164,56 1188,26 1200,42 1200,72"
+            fill="#ef4141"
+          />
+        </svg>
+      </div>
+
+      <!-- CORAL RED SECTION: Tickets + Spin Wheel + What Help? -->
+      <section class="red-section" id="how-section">
+        <div class="container">
+          <!-- HOME MODE: 3 Clean Step Cards -->
+          <div id="red-home-content">
+            <h2 class="red-heading">How It Works</h2>
+            <div class="ticket-grid">
+              <div class="ticket-card">
+                <div class="ticket-kicker">STEP 1</div>
+                <div class="ticket-price">CREATE</div>
+                <p class="ticket-desc">Host creates a party and gets a code</p>
+                <button type="button" class="btn-peach-pill btn-ticket" data-nav="create">
+                  Create Party
+                </button>
+              </div>
+              <div class="ticket-card">
+                <div class="ticket-kicker">STEP 2</div>
+                <div class="ticket-price">JOIN</div>
+                <p class="ticket-desc">Friends enter the code &amp; add their wishlist</p>
+                <button type="button" class="btn-peach-pill btn-ticket" data-nav="join">
+                  Enter Code
+                </button>
+              </div>
+              <div class="ticket-card">
+                <div class="ticket-kicker">STEP 3</div>
+                <div class="ticket-price">SPIN!</div>
+                <p class="ticket-desc">Spin for your match &amp; click "What Help?"</p>
+                <button type="button" class="btn-peach-pill btn-ticket" data-nav="create">
+                  Get Started
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- PARTY MODE: Ticket Cards + Interactive Wheel + What Help? -->
+          <div id="red-party-content" class="hidden">
+            <h2 class="red-heading">Spin &amp; Reveal Your Secret Santa</h2>
+
+            <div class="ticket-grid">
+              <div class="ticket-card">
+                <div class="ticket-kicker">PARTY CODE</div>
+                <div class="ticket-price ticket-code-text" id="ticket-code">XMAS-4821</div>
+                <button type="button" id="ticket-copy-btn" class="btn-peach-pill btn-ticket">
+                  Copy Code
+                </button>
+              </div>
+              <div class="ticket-card">
+                <div class="ticket-kicker">GUESTS</div>
+                <div class="ticket-price" id="ticket-guests-count">0</div>
+                <button type="button" id="ticket-invite-btn" class="btn-peach-pill btn-ticket">
+                  Invite Link
+                </button>
+              </div>
+              <div class="ticket-card">
+                <div class="ticket-kicker">SPINS DONE</div>
+                <div class="ticket-price" id="ticket-spun-count">0 / 0</div>
+                <button type="button" id="ticket-spin-jump-btn" class="btn-peach-pill btn-ticket">
+                  Spin Below
+                </button>
+              </div>
+            </div>
+
+            <!-- Interactive Wheel -->
+            <div class="wheel-stage" id="wheel-stage">
+              <div class="wheel-container">
+                <div class="wheel-pointer" aria-hidden="true">▼</div>
+                <canvas id="wheel-canvas" width="320" height="320"></canvas>
+                <div class="wheel-center-hub" aria-hidden="true">🎁</div>
+              </div>
+
+              <div class="wheel-controls">
+                <p id="wheel-status-text" class="wheel-status-text">
+                  Pick your name above, then spin the wheel!
+                </p>
+                <button type="button" id="spin-btn" class="btn-peach-pill btn-spin">
+                  🎡 Spin for Secret Santa!
+                </button>
+              </div>
+            </div>
+
+            <!-- DRAWN RESULT & "WHAT HELP?" BUTTON -->
+            <div id="match-result-card" class="match-result-card hidden">
+              <div class="match-ribbon">🎅 SECRET SANTA MATCH DRAWN!</div>
+              <p class="match-subtitle">You are buying a gift for:</p>
+              <div class="match-name" id="match-recipient-name">Alex</div>
+
+              <div class="match-actions">
+                <button type="button" id="what-help-btn" class="btn-what-help">
+                  🎁 What Help?
+                </button>
+              </div>
+              <p class="what-help-caption">
+                Click <strong>"What Help?"</strong> to open <span id="match-first-name">their</span> wishlist &amp; gift ideas!
+              </p>
+
+              <!-- Wishlist Panel -->
+              <div id="what-help-panel" class="what-help-panel hidden">
+                <div class="what-help-header">
+                  <h4>🎁 <span id="wishlist-owner-name">Friend</span>'s Wishlist</h4>
+                  <button type="button" id="close-what-help-btn" class="btn-close-sm" aria-label="Close wishlist">✕</button>
+                </div>
+                <ul id="match-wishlist-items" class="wishlist-items"></ul>
+                <p id="match-wishlist-empty" class="wishlist-empty hidden">
+                  No wishlist items added yet! Ask them to enter the party code and save a few gift ideas.
+                </p>
+                <div id="match-wishlist-notes" class="wishlist-notes hidden"></div>
+              </div>
+            </div>
+          </div>
+
+          <hr class="red-divider" />
+
+          <div class="red-info-icons">
+            <div class="info-col">
+              <svg viewBox="0 0 36 36" width="32" height="32" fill="none" stroke="#ffffff" stroke-width="1.6">
+                <rect x="4" y="8" width="28" height="20" rx="2" />
+                <path d="M4 9 L18 20 L32 9" />
+              </svg>
+              <p>Share Party Code<br />With Everyone</p>
+            </div>
+            <div class="info-col">
+              <svg viewBox="0 0 36 36" width="32" height="32" fill="none" stroke="#ffffff" stroke-width="1.6">
+                <path d="M18 6 C12 6 9 11 9 18 L7 24 H29 L27 18 C27 11 24 6 18 6 Z" />
+                <path d="M15 24 C15 26.5 21 26.5 21 24" />
+                <line x1="18" y1="3" x2="18" y2="6" />
+              </svg>
+              <p>Tap "What Help?"<br />For Gift Wishlists</p>
+            </div>
+            <div class="info-col">
+              <svg viewBox="0 0 36 36" width="32" height="32" fill="none" stroke="#ffffff" stroke-width="1.6">
+                <rect x="6" y="14" width="24" height="16" rx="1.5" />
+                <rect x="4" y="10" width="28" height="5" rx="1" />
+                <line x1="18" y1="10" x2="18" y2="30" />
+                <path d="M18 10 C15 5 10 5 11 9 C12 10 16 10 18 10 Z" />
+                <path d="M18 10 C21 5 26 5 25 9 C24 10 20 10 18 10 Z" />
+              </svg>
+              <p>100% Secret Draw<br />No Self-Matches</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PINE TREE SILHOUETTE TRANSITION (Coral Red -> White) -->
+      <div class="pine-divider pine-divider-to-white" aria-hidden="true">
+        <svg viewBox="0 0 1200 72" preserveAspectRatio="none" class="pine-svg">
+          <rect width="1200" height="72" fill="#ef4141" />
+          <polygon
+            points="0,72 0,38 22,12 44,38 66,10 90,38 112,15 135,40 158,10 182,36 205,14 230,40 255,10 280,38 304,12 328,38 352,14 376,38 400,10 426,36 450,14 474,38 498,12 522,38 546,14 570,38 594,14 618,38 642,10 666,38 690,14 714,38 738,10 762,38 786,14 810,38 834,12 858,38 882,14 906,38 930,10 954,38 978,14 1002,38 1026,12 1050,38 1074,14 1098,38 1122,10 1146,38 1170,14 1200,36 1200,72"
+            fill="#d66c6c"
+            opacity="0.55"
+          />
+          <polygon
+            points="0,72 14,34 38,60 62,22 86,56 108,26 132,58 156,22 180,58 206,24 232,58 256,20 282,56 308,24 334,58 358,20 384,56 410,24 436,58 462,22 488,58 514,26 540,58 564,22 588,56 612,24 636,58 660,20 684,56 708,24 732,58 756,22 780,58 804,24 828,58 852,20 876,56 900,24 924,58 948,22 972,58 996,24 1020,58 1044,20 1068,56 1092,24 1116,58 1140,22 1164,56 1188,26 1200,42 1200,72"
+            fill="#ffffff"
+          />
+        </svg>
+      </div>
+
+      <!-- BOTTOM WHITE SECTION: Party Guests & Footer -->
+      <section class="white-section bottom-section">
+        <div class="container">
+          <!-- Party Roster & Host Controls (shown when in a party) -->
+          <div id="roster-section" class="hidden">
+            <div class="roster-header">
+              <h2 class="section-heading left">Party Guests</h2>
+              <span class="hint" id="roster-lock-note">Guests can join until the first spin!</span>
+            </div>
+            <ul id="roster-list" class="roster-list"></ul>
+
+            <!-- Host Only Controls -->
+            <div id="host-controls" class="sub-box host-box hidden">
+              <div class="host-box-title">👑 Host Controls</div>
+              <form id="host-add-guest-form" class="host-add-form">
+                <input
+                  type="text"
+                  id="host-add-name"
+                  placeholder="Add guest name"
+                  maxlength="40"
+                  required
+                />
+                <input
+                  type="text"
+                  id="host-add-wishlist"
+                  placeholder="Optional wishlist items (comma separated)"
+                />
+                <button type="submit" class="btn-peach-pill">Add Guest</button>
+              </form>
+              <div class="host-reset-row">
+                <span class="hint">Need to add someone after spins started or reshuffle?</span>
+                <button type="button" id="host-reset-btn" class="btn-danger-outline">
+                  🔄 Reset All Spins
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <footer class="card-footer">
+            <div class="footer-heading">Secret Santa Party</div>
+            <div class="footer-links">
+              <button type="button" class="footer-link" data-nav="create">CREATE PARTY</button>
+              <span>|</span>
+              <button type="button" class="footer-link" data-nav="join">JOIN CODE</button>
+              <span>|</span>
+              <button type="button" class="footer-link" id="footer-music-btn">MUSIC</button>
+              <span>|</span>
+              <button type="button" class="footer-link" id="footer-snow-btn">SNOW</button>
+            </div>
+            <p class="footer-note">
+              Spin fairly, keep it secret, and check "What Help?" for gift ideas.
+            </p>
+          </footer>
+        </div>
+      </section>
+    </main>
+
+    <script src="/snow.js"></script>
+    <script src="/music.js"></script>
+    <script src="/app.js"></script>
+  </body>
+</html>
