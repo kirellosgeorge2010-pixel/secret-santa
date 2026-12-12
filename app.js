@@ -294,7 +294,7 @@
   function drawWheel(participants, angle = 0) {
     if (!wheelCtx || !wheelCanvas) return;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const size = 300;
+    const size = 320;
     if (wheelCanvas.width !== size * dpr) {
       wheelCanvas.width = size * dpr;
       wheelCanvas.height = size * dpr;
@@ -306,11 +306,23 @@
 
     const cx = size / 2;
     const cy = size / 2;
-    const radius = size / 2 - 8;
+    const outerRadius = size / 2 - 4;
+    const radius = outerRadius - 12;
 
+    // 3D metallic gold outer bezel
+    const rimGrad = ctx.createLinearGradient(0, 0, size, size);
+    rimGrad.addColorStop(0, '#ffe3bd');
+    rimGrad.addColorStop(0.5, '#f5a25d');
+    rimGrad.addColorStop(1, '#b85c18');
     ctx.beginPath();
-    ctx.arc(cx, cy, radius + 5, 0, Math.PI * 2);
-    ctx.fillStyle = '#f5a25d';
+    ctx.arc(cx, cy, outerRadius, 0, Math.PI * 2);
+    ctx.fillStyle = rimGrad;
+    ctx.fill();
+
+    // Inner recessed bezel ring
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius + 2, 0, Math.PI * 2);
+    ctx.fillStyle = '#8b3e0f';
     ctx.fill();
 
     const list = participants && participants.length > 0 ? participants : [{ name: 'Add Guests' }];
@@ -328,8 +340,8 @@
       ctx.closePath();
       ctx.fillStyle = color;
       ctx.fill();
-      ctx.lineWidth = 2;
-      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2.2;
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
       ctx.stroke();
 
       ctx.save();
@@ -341,8 +353,39 @@
       ctx.fillStyle = isLight ? '#2c2c2c' : '#ffffff';
       ctx.font = n > 10 ? '700 11px Nunito, sans-serif' : '800 13.5px Nunito, sans-serif';
       const label = list[i].name.length > 13 ? `${list[i].name.slice(0, 12)}…` : list[i].name;
-      ctx.fillText(label, radius - 16, 0);
+      ctx.fillText(label, radius - 20, 0);
       ctx.restore();
+    }
+
+    // 3D glossy dome lighting overlay across wheel face
+    const domeGrad = ctx.createRadialGradient(
+      cx - radius * 0.25,
+      cy - radius * 0.28,
+      radius * 0.08,
+      cx,
+      cy,
+      radius
+    );
+    domeGrad.addColorStop(0, 'rgba(255, 255, 255, 0.26)');
+    domeGrad.addColorStop(0.55, 'rgba(255, 255, 255, 0.04)');
+    domeGrad.addColorStop(1, 'rgba(0, 0, 0, 0.18)');
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+    ctx.fillStyle = domeGrad;
+    ctx.fill();
+
+    // 3D rim pegs at slice dividers
+    for (let i = 0; i < n; i += 1) {
+      const pegAngle = angle + i * sliceAngle;
+      const px = cx + Math.cos(pegAngle) * (radius + 6);
+      const py = cy + Math.sin(pegAngle) * (radius + 6);
+      ctx.beginPath();
+      ctx.arc(px, py, 3.6, 0, Math.PI * 2);
+      ctx.fillStyle = '#fff5df';
+      ctx.fill();
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = '#9c4c12';
+      ctx.stroke();
     }
   }
 
@@ -1001,6 +1044,35 @@
 
   snowToggleBtn.addEventListener('click', toggleSnowUi);
   document.getElementById('footer-snow-btn').addEventListener('click', toggleSnowUi);
+
+  // Subtle 3D interactive tilt on cards and Santa buckle
+  if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    document.querySelectorAll('.ticket-card').forEach((card) => {
+      card.addEventListener('pointermove', (e) => {
+        const rect = card.getBoundingClientRect();
+        const nx = (e.clientX - rect.left) / rect.width - 0.5;
+        const ny = (e.clientY - rect.top) / rect.height - 0.5;
+        card.style.transform = `perspective(700px) rotateX(${(-ny * 10).toFixed(2)}deg) rotateY(${(nx * 10).toFixed(2)}deg) translateY(-4px)`;
+      });
+      card.addEventListener('pointerleave', () => {
+        card.style.transform = '';
+      });
+    });
+
+    const santaHero = document.querySelector('.santa-hero');
+    const santaBuckle = document.querySelector('.santa-buckle');
+    if (santaHero && santaBuckle) {
+      santaHero.addEventListener('pointermove', (e) => {
+        const rect = santaHero.getBoundingClientRect();
+        const nx = (e.clientX - rect.left) / rect.width - 0.5;
+        const ny = (e.clientY - rect.top) / rect.height - 0.5;
+        santaBuckle.style.transform = `perspective(500px) rotateX(${(-ny * 14).toFixed(2)}deg) rotateY(${(nx * 18).toFixed(2)}deg) scale(1.03)`;
+      });
+      santaHero.addEventListener('pointerleave', () => {
+        santaBuckle.style.transform = '';
+      });
+    }
+  }
 
   // Initialize
   addDraftGuestRow('', '');

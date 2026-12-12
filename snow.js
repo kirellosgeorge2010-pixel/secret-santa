@@ -35,6 +35,8 @@
       isCrystal,
       rotation: Math.random() * Math.PI * 2,
       spin: (Math.random() - 0.5) * 0.02,
+      tilt: Math.random() * Math.PI * 2,
+      tiltSpeed: 0.018 + Math.random() * 0.025,
     };
   }
 
@@ -46,10 +48,11 @@
     }
   }
 
-  function drawCrystal(x, y, r, rotation, alpha) {
+  function drawCrystal(x, y, r, rotation, tilt, alpha) {
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(rotation);
+    ctx.scale(Math.max(0.28, Math.abs(Math.cos(tilt))), 1);
     ctx.shadowColor = `rgba(90, 155, 225, ${alpha * 0.65})`;
     ctx.shadowBlur = 4;
     ctx.strokeStyle = `rgba(255, 255, 255, ${alpha})`;
@@ -75,6 +78,7 @@
       f.x += f.speedX + Math.sin(f.wobble) * 0.35;
       f.y += f.speedY;
       f.rotation += f.spin;
+      f.tilt += f.tiltSpeed;
 
       if (f.y > height + 16) {
         flakes[i] = createFlake(true);
@@ -85,14 +89,24 @@
       }
 
       if (f.isCrystal) {
-        drawCrystal(f.x, f.y, f.r, f.rotation, f.alpha);
+        drawCrystal(f.x, f.y, f.r, f.rotation, f.tilt, f.alpha);
       } else {
         ctx.save();
         ctx.beginPath();
         ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
         ctx.shadowColor = `rgba(90, 155, 225, ${f.alpha * 0.6})`;
         ctx.shadowBlur = 4;
-        ctx.fillStyle = `rgba(255, 255, 255, ${f.alpha})`;
+        const grad = ctx.createRadialGradient(
+          f.x - f.r * 0.3,
+          f.y - f.r * 0.3,
+          0.3,
+          f.x,
+          f.y,
+          f.r
+        );
+        grad.addColorStop(0, `rgba(255, 255, 255, ${Math.min(1, f.alpha + 0.1)})`);
+        grad.addColorStop(1, `rgba(220, 238, 255, ${f.alpha * 0.85})`);
+        ctx.fillStyle = grad;
         ctx.fill();
         ctx.restore();
       }
