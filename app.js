@@ -10,12 +10,14 @@
 
   const state = {
     party: null,
+    shareToken: null,
     me: null,
     match: null,
     hostSecret: null,
     wheelAngle: 0,
     isSpinning: false,
     whatHelpOpen: false,
+    useApi: null,
   };
 
   // DOM Elements
@@ -83,7 +85,6 @@
   const hostAddGuestForm = document.getElementById('host-add-guest-form');
   const hostResetBtn = document.getElementById('host-reset-btn');
 
-  // Floating Music & Snow Controls
   const musicToggleBtn = document.getElementById('music-toggle-btn');
   const musicNextBtn = document.getElementById('music-next-btn');
   const musicIcon = document.getElementById('music-icon');
@@ -91,7 +92,6 @@
   const snowToggleBtn = document.getElementById('snow-toggle-btn');
   const snowLabel = document.getElementById('snow-label');
 
-  // Helpers
   function showStatus(message, type = 'info') {
     statusBanner.textContent = message;
     statusBanner.className = `status-banner ${type}`;
@@ -103,8 +103,8 @@
     statusBanner.textContent = '';
   }
 
-  async function api(url, options = {}) {
-    const res = await fetch(url, {
+  async function apiFetch(path, options = {}) {
+    const res = await fetch(path, {
       headers: { 'Content-Type': 'application/json' },
       ...options,
     });
@@ -115,6 +115,98 @@
     return data;
   }
 
+  async function ensureBackendDetected() {
+    if (state.useApi !== null) return state.useApi;
+    try {
+      const res = await fetch('./api/health', { cache: 'no-store' });
+      const data = await res.json().catch(() => null);
+      state.useApi = Boolean(res.ok && data && data.ok === true);
+    } catch {
+      state.useApi = false;
+    }
+    return state.useApi;
+  }
+
+  const backend = {
+    async createParty(payload) {
+      if (await ensureBackendDetected()) {
+        return apiFetch('./api/parties', { method: 'POST', body: JSON.stringify(payload) });
+      }
+      return window.StaticSantaStore.createParty(payload);
+    },
+    async getParty(codeOrToken) {
+      if (await ensureBackendDetected()) {
+        return apiFetch(`./api/parties/${encodeURIComponent(codeOrToken)}`);
+      }
+      return window.StaticSantaStore.getParty(codeOrToken);
+    },
+    async joinParty(code, payload) {
+      if (await ensureBackendDetected()) {
+        return apiFetch(`./api/parties/${encodeURIComponent(code)}/join`, {
+          method: 'POST',
+          body: JSON.stringify(payload),
+        });
+      }
+      return window.StaticSantaStore.joinParty(code, payload);
+    },
+    async addGuest(code, hostSecret, payload) {
+      if (await ensureBackendDetected()) {
+        return apiFetch(`./api/parties/${encodeURIComponent(code)}/guests`, {
+          method: 'POST',
+          body: JSON.stringify({ hostSecret, ...payload }),
+        });
+      }
+      return window.StaticSantaStore.addGuest(code, hostSecret, payload);
+    },
+    async removeGuest(code, hostSecret, participantId) {
+      if (await ensureBackendDetected()) {
+        return apiFetch(
+          `./api/parties/${encodeURIComponent(code)}/guests/${encodeURIComponent(participantId)}`,
+          {
+            method: 'DELETE',
+            body: JSON.stringify({ hostSecret }),
+          }
+        );
+      }
+      return window.StaticSantaStore.removeGuest(code, hostSecret, participantId);
+    },
+    async getMe(code, participantId) {
+      if (await ensureBackendDetected()) {
+        return apiFetch(
+          `./api/parties/${encodeURIComponent(code)}/me?participantId=${encodeURIComponent(participantId)}`
+        );
+      }
+      return window.StaticSantaStore.getParticipantView(code, participantId);
+    },
+    async updateWishlist(code, participantId, payload) {
+      if (await ensureBackendDetected()) {
+        return apiFetch(`./api/parties/${encodeURIComponent(code)}/wishlist`, {
+          method: 'PUT',
+          body: JSON.stringify({ participantId, ...payload }),
+        });
+      }
+      return window.StaticSantaStore.updateWishlist(code, participantId, payload);
+    },
+    async spin(code, participantId) {
+      if (await ensureBackendDetected()) {
+        return apiFetch(`./api/parties/${encodeURIComponent(code)}/spin`, {
+          method: 'POST',
+          body: JSON.stringify({ participantId }),
+        });
+      }
+      return window.StaticSantaStore.spinForParticipant(code, participantId);
+    },
+    async resetSpins(code, hostSecret) {
+      if (await ensureBackendDetected()) {
+        return apiFetch(`./api/parties/${encodeURIComponent(code)}/reset`, {
+          method: 'POST',
+          body: JSON.stringify({ hostSecret }),
+        });
+      }
+      return window.StaticSantaStore.resetSpins(code, hostSecret);
+    },
+  };
+
   function storageKeyHost(code) {
     return `santa_host_${code}`;
   }
@@ -123,13 +215,18 @@
     return `santa_me_${code}`;
   }
 
-  function setUrlCode(code) {
+  function setUrlParty(code, shareToken = null) {
     const url = new URL(window.location.href);
+    url.searchParams.delete('code');
+    url.searchParams.delete('p');
     if (code) {
-      url.searchParams.set('code', code);
+      if (!state.useApi && shareToken) {
+        url.searchParams.set('p', shareToken);
+      } else {
+        url.searchParams.set('code', code);
+      }
       localStorage.setItem('santa_last_code', code);
     } else {
-      url.searchParams.delete('code');
       localStorage.removeItem('santa_last_code');
     }
     window.history.replaceState({}, '', url.toString());
@@ -138,7 +235,7 @@
   function copyText(text, label) {
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).then(
-        () => showStatus(`${label} copied: ${text}`, 'success'),
+        () => showStatus(`${label} copied! Share it with your group.`, 'success'),
         () => showStatus(`Copy this ${label.toLowerCase()}: ${text}`, 'info')
       );
     } else {
@@ -146,7 +243,6 @@
     }
   }
 
-  // Draft guest rows in Create Party form
   function addDraftGuestRow(name = '', wishlist = '') {
     const row = document.createElement('div');
     row.className = 'draft-guest-row';
@@ -168,7 +264,7 @@
     removeBtn.type = 'button';
     removeBtn.className = 'btn-remove-x';
     removeBtn.textContent = '✕';
-    removeBtn.title = 'Remove friend';
+    removeBtn.title = 'Remove person';
     removeBtn.addEventListener('click', () => row.remove());
 
     row.append(nameInput, wishInput, removeBtn);
@@ -195,7 +291,6 @@
     }
   }
 
-  // Draw Interactive Wheel
   function drawWheel(participants, angle = 0) {
     if (!wheelCtx || !wheelCanvas) return;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -213,7 +308,6 @@
     const cy = size / 2;
     const radius = size / 2 - 8;
 
-    // Outer gold rim
     ctx.beginPath();
     ctx.arc(cx, cy, radius + 5, 0, Math.PI * 2);
     ctx.fillStyle = '#f5a25d';
@@ -238,7 +332,6 @@
       ctx.strokeStyle = '#ffffff';
       ctx.stroke();
 
-      // Label
       ctx.save();
       ctx.translate(cx, cy);
       ctx.rotate(start + sliceAngle / 2);
@@ -266,7 +359,6 @@
     matchFirstName.textContent = `${state.match.name}'s`;
     wishlistOwnerName.textContent = state.match.name;
 
-    // Render wishlist contents inside the What Help? panel
     matchWishlistItems.innerHTML = '';
     const items = state.match.wishlist || [];
     if (items.length > 0) {
@@ -294,9 +386,16 @@
     }
   }
 
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
   function render() {
     if (!state.party) {
-      // Home Mode
       homeView.classList.remove('hidden');
       partyView.classList.add('hidden');
       redHomeContent.classList.remove('hidden');
@@ -314,7 +413,6 @@
       return;
     }
 
-    // Party Mode
     const party = state.party;
     homeView.classList.add('hidden');
     partyView.classList.remove('hidden');
@@ -336,13 +434,11 @@
     partyRoomHost.textContent = `Hosted by ${party.hostName}`;
     shareCodeDisplay.textContent = party.code;
 
-    // Tickets
     const spunTotal = party.participants.filter((p) => p.hasSpun).length;
     ticketCode.textContent = party.code;
     ticketGuestsCount.textContent = `${party.participants.length}`;
     ticketSpunCount.textContent = `${spunTotal} / ${party.participants.length}`;
 
-    // Identity Picker vs Active Guest
     if (!state.me) {
       identityPicker.classList.remove('hidden');
       activeMePanel.classList.add('hidden');
@@ -377,7 +473,6 @@
       myNotesInput.value = state.me.notes || '';
     }
 
-    // Wheel & Spin Button state
     drawWheel(party.participants, state.wheelAngle);
     if (!state.me) {
       wheelStatusText.textContent = 'Pick your name above (or join the party) to spin!';
@@ -388,7 +483,7 @@
       spinBtn.disabled = true;
       spinBtn.textContent = 'Need 2+ Guests';
     } else if (state.me.hasSpun && state.match) {
-      wheelStatusText.textContent = `You already spun! Your Secret Santa match is shown below.`;
+      wheelStatusText.textContent = 'You already spun! Your Secret Santa match is shown below.';
       spinBtn.disabled = false;
       spinBtn.textContent = '✨ Replay Reveal Spin';
     } else {
@@ -399,7 +494,6 @@
 
     renderMatchCard();
 
-    // Roster
     rosterLockNote.textContent = party.locked
       ? 'Spins have started — roster is locked!'
       : 'Open for guests to join & add wishlists';
@@ -448,24 +542,17 @@
     }
   }
 
-  function escapeHtml(str) {
-    return String(str)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;');
-  }
-
-  async function loadParty(code, preferredParticipantId = null) {
+  async function loadParty(codeOrToken, preferredParticipantId = null) {
     clearStatus();
-    const cleanCode = String(code || '').trim().toUpperCase();
-    if (!cleanCode) return;
+    const raw = String(codeOrToken || '').trim();
+    if (!raw) return;
 
-    const data = await api(`/api/parties/${encodeURIComponent(cleanCode)}`);
+    const data = await backend.getParty(raw);
     state.party = data.party;
+    state.shareToken = data.shareToken || null;
     state.hostSecret = localStorage.getItem(storageKeyHost(state.party.code));
     state.whatHelpOpen = false;
-    setUrlCode(state.party.code);
+    setUrlParty(state.party.code, state.shareToken);
 
     const savedMeId = preferredParticipantId || localStorage.getItem(storageKeyMe(state.party.code));
     if (savedMeId && state.party.participants.some((p) => p.id === savedMeId)) {
@@ -480,10 +567,12 @@
 
   async function fetchMyView(participantId) {
     if (!state.party) return;
-    const view = await api(
-      `/api/parties/${encodeURIComponent(state.party.code)}/me?participantId=${encodeURIComponent(participantId)}`
-    );
+    const view = await backend.getMe(state.party.code, participantId);
     state.party = view.party;
+    if (view.shareToken) {
+      state.shareToken = view.shareToken;
+      setUrlParty(state.party.code, state.shareToken);
+    }
     state.me = view.me;
     state.match = view.match;
     localStorage.setItem(storageKeyMe(state.party.code), view.me.id);
@@ -509,14 +598,12 @@
   async function removeGuestAsHost(participantId) {
     if (!state.party || !state.hostSecret) return;
     try {
-      const data = await api(
-        `/api/parties/${encodeURIComponent(state.party.code)}/guests/${encodeURIComponent(participantId)}`,
-        {
-          method: 'DELETE',
-          body: JSON.stringify({ hostSecret: state.hostSecret }),
-        }
-      );
+      const data = await backend.removeGuest(state.party.code, state.hostSecret, participantId);
       state.party = data.party;
+      if (data.shareToken) {
+        state.shareToken = data.shareToken;
+        setUrlParty(state.party.code, state.shareToken);
+      }
       if (state.me && state.me.id === participantId) {
         state.me = null;
         state.match = null;
@@ -534,7 +621,6 @@
     const n = list.length;
     const sliceAngle = (Math.PI * 2) / n;
 
-    // Align slice center with top pointer (-PI / 2)
     const desiredMod = -Math.PI / 2 - (targetIdx + 0.5) * sliceAngle;
     const twoPi = Math.PI * 2;
     const currentMod = ((state.wheelAngle % twoPi) + twoPi) % twoPi;
@@ -554,12 +640,10 @@
     function frame(now) {
       const elapsed = now - startTime;
       const t = Math.min(1, elapsed / duration);
-      // Quartic ease-out
       const eased = 1 - Math.pow(1 - t, 4);
       state.wheelAngle = startAngle + (targetAngle - startAngle) * eased;
       drawWheel(list, state.wheelAngle);
 
-      // Tick sound when passing slice boundary at top pointer
       const pointerRel = ((-Math.PI / 2 - state.wheelAngle) % twoPi + twoPi) % twoPi;
       const currentSlice = Math.floor(pointerRel / sliceAngle);
       if (currentSlice !== lastTickIndex) {
@@ -602,9 +686,10 @@
       }
       if (state.party) {
         state.party = null;
+        state.shareToken = null;
         state.me = null;
         state.match = null;
-        setUrlCode(null);
+        setUrlParty(null);
         render();
       }
       switchHomeTab(target === 'join' ? 'join' : 'create');
@@ -631,18 +716,20 @@
   document.getElementById('brand-home-link').addEventListener('click', (e) => {
     e.preventDefault();
     state.party = null;
+    state.shareToken = null;
     state.me = null;
     state.match = null;
-    setUrlCode(null);
+    setUrlParty(null);
     clearStatus();
     render();
   });
 
   document.getElementById('leave-party-btn').addEventListener('click', () => {
     state.party = null;
+    state.shareToken = null;
     state.me = null;
     state.match = null;
-    setUrlCode(null);
+    setUrlParty(null);
     clearStatus();
     render();
   });
@@ -671,19 +758,16 @@
         participants,
       };
 
-      const res = await api('/api/parties', {
-        method: 'POST',
-        body: JSON.stringify(payload),
-      });
+      const res = await backend.createParty(payload);
 
       localStorage.setItem(storageKeyHost(res.party.code), res.hostSecret);
       if (res.hostParticipantId) {
         localStorage.setItem(storageKeyMe(res.party.code), res.hostParticipantId);
       }
 
-      await loadParty(res.party.code, res.hostParticipantId);
+      await loadParty(res.shareToken || res.party.code, res.hostParticipantId);
       showStatus(
-        `Party created! Share code ${res.party.code} with your group so they can join and spin.`,
+        `Party created! Share code ${res.party.code} or the Invite Link with your group.`,
         'success'
       );
     } catch (err) {
@@ -707,13 +791,10 @@
     if (!state.party) return;
 
     try {
-      const res = await api(`/api/parties/${encodeURIComponent(state.party.code)}/join`, {
-        method: 'POST',
-        body: JSON.stringify({
-          name: document.getElementById('self-join-name').value.trim(),
-          wishlist: document.getElementById('self-join-wishlist').value.trim(),
-          notes: document.getElementById('self-join-notes').value.trim(),
-        }),
+      const res = await backend.joinParty(state.party.code, {
+        name: document.getElementById('self-join-name').value.trim(),
+        wishlist: document.getElementById('self-join-wishlist').value.trim(),
+        notes: document.getElementById('self-join-notes').value.trim(),
       });
       document.getElementById('self-join-name').value = '';
       document.getElementById('self-join-wishlist').value = '';
@@ -739,15 +820,15 @@
     e.preventDefault();
     if (!state.party || !state.me) return;
     try {
-      const res = await api(`/api/parties/${encodeURIComponent(state.party.code)}/wishlist`, {
-        method: 'PUT',
-        body: JSON.stringify({
-          participantId: state.me.id,
-          wishlist: myWishlistInput.value,
-          notes: myNotesInput.value,
-        }),
+      const res = await backend.updateWishlist(state.party.code, state.me.id, {
+        wishlist: myWishlistInput.value,
+        notes: myNotesInput.value,
       });
       state.party = res.party;
+      if (res.shareToken) {
+        state.shareToken = res.shareToken;
+        setUrlParty(state.party.code, state.shareToken);
+      }
       state.me.wishlist = res.wishlist;
       state.me.notes = res.notes;
       wishlistSavedMsg.classList.remove('hidden');
@@ -763,15 +844,15 @@
     clearStatus();
 
     try {
-      const res = await api(`/api/parties/${encodeURIComponent(state.party.code)}/spin`, {
-        method: 'POST',
-        body: JSON.stringify({ participantId: state.me.id }),
-      });
+      const res = await backend.spin(state.party.code, state.me.id);
 
       state.party = res.party;
+      if (res.shareToken) {
+        state.shareToken = res.shareToken;
+        setUrlParty(state.party.code, state.shareToken);
+      }
       state.me = res.me;
       state.whatHelpOpen = false;
-      // Hide match card during wheel spin for suspense
       state.match = null;
       renderMatchCard();
 
@@ -785,16 +866,14 @@
     }
   });
 
-  // WHAT HELP? Button -> Opens Drawn Person's Wishlist
   whatHelpBtn.addEventListener('click', async () => {
     if (!state.party || !state.me) return;
     state.whatHelpOpen = !state.whatHelpOpen;
     if (state.whatHelpOpen) {
       try {
-        // Refresh from server to pick up any recent wishlist edits by the drawn person
         await fetchMyView(state.me.id);
       } catch {
-        // Keep current match data if transient network issue
+        // Keep current match data if offline
       }
     }
     renderMatchCard();
@@ -805,44 +884,48 @@
     renderMatchCard();
   });
 
-  // Copy & Ticket Actions
-  document.getElementById('copy-code-btn').addEventListener('click', () => {
-    if (state.party) copyText(state.party.code, 'Party code');
-  });
-
-  document.getElementById('ticket-copy-btn').addEventListener('click', () => {
-    if (state.party) copyText(state.party.code, 'Party code');
-  });
+  function copyPartyCode() {
+    if (!state.party) return;
+    const codeToCopy = !state.useApi && state.shareToken ? state.shareToken : state.party.code;
+    copyText(codeToCopy, 'Party code');
+  }
 
   function copyInviteLink() {
     if (!state.party) return;
     const url = new URL(window.location.href);
-    url.searchParams.set('code', state.party.code);
+    url.searchParams.delete('code');
+    url.searchParams.delete('p');
+    if (!state.useApi && state.shareToken) {
+      url.searchParams.set('p', state.shareToken);
+    } else {
+      url.searchParams.set('code', state.party.code);
+    }
     copyText(url.toString(), 'Invite link');
   }
 
+  document.getElementById('copy-code-btn').addEventListener('click', copyPartyCode);
+  document.getElementById('ticket-copy-btn').addEventListener('click', copyPartyCode);
   document.getElementById('copy-link-btn').addEventListener('click', copyInviteLink);
   document.getElementById('ticket-invite-btn').addEventListener('click', copyInviteLink);
   document.getElementById('ticket-spin-jump-btn').addEventListener('click', () => {
     document.getElementById('wheel-stage').scrollIntoView({ behavior: 'smooth' });
   });
 
-  // Host Controls
   hostAddGuestForm.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (!state.party || !state.hostSecret) return;
     clearStatus();
 
     try {
-      const res = await api(`/api/parties/${encodeURIComponent(state.party.code)}/guests`, {
-        method: 'POST',
-        body: JSON.stringify({
-          hostSecret: state.hostSecret,
-          name: document.getElementById('host-add-name').value.trim(),
-          wishlist: document.getElementById('host-add-wishlist').value.trim(),
-        }),
+      const res = await backend.addGuest(state.party.code, state.hostSecret, {
+        name: document.getElementById('host-add-name').value.trim(),
+        wishlist: document.getElementById('host-add-wishlist').value.trim(),
       });
       state.party = res.party;
+      if (res.shareToken) {
+        state.shareToken = res.shareToken;
+        setUrlParty(state.party.code, state.shareToken);
+      }
       document.getElementById('host-add-name').value = '';
       document.getElementById('host-add-wishlist').value = '';
       render();
@@ -859,11 +942,12 @@
     clearStatus();
 
     try {
-      const res = await api(`/api/parties/${encodeURIComponent(state.party.code)}/reset`, {
-        method: 'POST',
-        body: JSON.stringify({ hostSecret: state.hostSecret }),
-      });
+      const res = await backend.resetSpins(state.party.code, state.hostSecret);
       state.party = res.party;
+      if (res.shareToken) {
+        state.shareToken = res.shareToken;
+        setUrlParty(state.party.code, state.shareToken);
+      }
       state.match = null;
       state.whatHelpOpen = false;
       if (state.me) {
@@ -922,14 +1006,14 @@
   addDraftGuestRow('', '');
   addDraftGuestRow('', '');
 
-  const urlCode = new URLSearchParams(window.location.search).get('code');
-  const initialCode = urlCode || localStorage.getItem('santa_last_code');
-  if (initialCode) {
-    loadParty(initialCode).catch(() => {
-      setUrlCode(null);
+  const params = new URLSearchParams(window.location.search);
+  const initialToken = params.get('p') || params.get('code') || localStorage.getItem('santa_last_code');
+  if (initialToken) {
+    loadParty(initialToken).catch(() => {
+      setUrlParty(null);
       render();
     });
   } else {
-    render();
+    ensureBackendDetected().then(() => render());
   }
 })();

@@ -49,9 +49,18 @@ function readJsonBody(req) {
   });
 }
 
+const PUBLIC_ASSETS = new Set([
+  'index.html',
+  'styles.css',
+  'app.js',
+  'music.js',
+  'snow.js',
+  'static-store.js',
+]);
+
 function createServer(options = {}) {
   const dataFile = options.dataFile || path.join(__dirname, 'data', 'parties.json');
-  const publicDir = options.publicDir || path.join(__dirname, 'public');
+  const publicDir = options.publicDir || __dirname;
   const store = createStore(dataFile);
 
   const server = http.createServer(async (req, res) => {
@@ -147,19 +156,10 @@ function createServer(options = {}) {
         return;
       }
 
-      // Static file serving
+      // Static file serving (allowlisted frontend files only)
       const safeRelPath = pathname === '/' ? 'index.html' : pathname.replace(/^\/+/, '');
-      const fullPath = path.resolve(publicDir, safeRelPath);
-      if (!fullPath.startsWith(path.resolve(publicDir))) {
-        res.writeHead(403);
-        res.end('Forbidden');
-        return;
-      }
-
-      let targetPath = fullPath;
-      if (!fs.existsSync(targetPath) || fs.statSync(targetPath).isDirectory()) {
-        targetPath = path.join(publicDir, 'index.html');
-      }
+      const targetRel = PUBLIC_ASSETS.has(safeRelPath) ? safeRelPath : 'index.html';
+      const targetPath = path.resolve(publicDir, targetRel);
 
       const ext = path.extname(targetPath).toLowerCase();
       const contentType = MIME_TYPES[ext] || 'application/octet-stream';

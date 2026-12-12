@@ -162,4 +162,68 @@ test('HTTP server serves static page and REST endpoints', async () => {
   assert.notEqual(spinData.match.id, created.hostParticipantId);
   assert.ok(Array.isArray(spinData.match.wishlist));
   assert.ok(spinData.match.wishlist.length > 0);
+
+  // Allowlisted static serving must never expose server source files
+  const secretLeakRes = await invokeServer(server, 'GET', '/server.js');
+  assert.equal(secretLeakRes.status, 200);
+  assert.match(secretLeakRes.text, /<!DOCTYPE html>/);
+});
+
+test('static-store.js supports cross-device SANTA share tokens for GitHub Pages', () => {
+  const vm = require('node:vm');
+  const code = fs.readFileSync(path.join(__dirname, '..', 'static-store.js'), 'utf8');
+
+  function makeBrowserEnv() {
+    const store = new Map();
+    const sandbox = {
+      window: {},
+      localStorage: {
+        getItem: (k) => (store.has(k) ? store.get(k) : null),
+        setItem: (k, v) => store.set(k, String(v)),
+        removeItem: (k) => store.delete(k),
+      },
+      TextEncoder,
+      TextDecoder,
+      btoa: (s) => Buffer.from(s, 'binary').toString('base64'),
+      atob: (s) => Buffer.from(s, 'base64').toString('binary'),
+    };
+    vm.runInNewContext(code, sandbox);
+    return sandbox.window.StaticSantaStore;
+  }
+
+  const hostBrowser = makeBrowserEnv();
+  const friendBrowser = makeBrowserEnv();
+
+  const created = hostBrowser.createParty({
+    name: 'GitHub Pages Party',
+    hostName: 'Alex',
+    hostWishlist: 'Socks, Coffee',
+    participants: [
+      { name: 'Maya', wishlist: 'Candle' },
+      { name: 'Liam', wishlist: 'Book' },
+    ],
+  });
+
+  assert.ok(created.shareToken.startsWith('SANTA-'));
+
+  // Friend on a completely separate browser decodes the shareToken
+  const friendLoaded = friendBrowser.getParty(created.shareToken);
+  assert.equal(friendLoaded.party.name, 'GitHub Pages Party');
+  assert.equal(friendLoaded.party.participants.length, 3);
+
+  const alexId = created.hostParticipantId;
+  const mayaId = created.party.participants[1].id;
+  const liamId = created.party.participants[2].id;
+
+  const hostSpin = hostBrowser.spinForParticipant(created.party.code, alexId);
+  const friendSpinMaya = friendBrowser.spinForParticipant(created.party.code, mayaId);
+  const friendSpinLiam = friendBrowser.spinForParticipant(created.party.code, liamId);
+
+  // All 3 assignments across separate browsers must form an exact 1-to-1 derangement
+  const drawn = new Set([hostSpin.match.id, friendSpinMaya.match.id, friendSpinLiam.match.id]);
+  assert.equal(drawn.size, 3);
+  assert.notEqual(hostSpin.match.id, alexId);
+  assert.notEqual(friendSpinMaya.match.id, mayaId);
+  assert.notEqual(friendSpinLiam.match.id, liamId);
+  assert.ok(friendSpinMaya.match.wishlist.length > 0);
 });
