@@ -516,7 +516,16 @@
       myNotesInput.value = state.me.notes || '';
     }
 
-    drawWheel(party.participants, state.wheelAngle);
+    // Recipients are a shared pool: once anyone has drawn a person, remove
+    // that person from the wheel on every device. Keep the full wheel for an
+    // existing participant's replay reveal.
+    const drawnRecipientIds = new Set(
+      party.participants.filter((p) => p.hasSpun && p.assignedToId).map((p) => p.assignedToId)
+    );
+    const wheelParticipants = state.me?.hasSpun && state.match
+      ? party.participants
+      : party.participants.filter((p) => !drawnRecipientIds.has(p.id));
+    drawWheel(wheelParticipants, state.wheelAngle);
     if (!state.me) {
       wheelStatusText.textContent = 'Pick your name above (or join the party) to spin!';
       spinBtn.disabled = true;
@@ -659,7 +668,12 @@
   }
 
   function animateWheelToRecipient(recipientId, onComplete) {
-    const list = state.party.participants;
+    const drawnRecipientIds = new Set(
+      state.party.participants
+        .filter((p) => p.hasSpun && p.assignedToId && p.id !== state.me?.id)
+        .map((p) => p.assignedToId)
+    );
+    const list = state.party.participants.filter((p) => !drawnRecipientIds.has(p.id));
     const targetIdx = list.findIndex((p) => p.id === recipientId);
     const n = list.length;
     const sliceAngle = (Math.PI * 2) / n;
